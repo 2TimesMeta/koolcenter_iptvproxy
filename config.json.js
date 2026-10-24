@@ -1,11 +1,11 @@
 {
     "author": "2TimesMeta",
-    "description": "IGMP Proxy：接管固件自带的 igmpproxy，把运营商 IPTV 组播转发进内网，带防火墙自动放行与进程守护。",
-    "home_url": "Module_igmpproxy.asp",
-    "link": "https://github.com/2TimesMeta/koolcenter_igmpproxy",
-    "md5": "xxx",
-    "module": "igmpproxy",
+    "description": "IPTV Proxy：IGMP Proxy / UDP Proxy 二选一，把运营商 IPTV 组播转发进内网，或通过 udpxy 转成 HTTP 单播播放。",
+    "home_url": "Module_iptvproxy.asp",
+    "link": "https://github.com/2TimesMeta/koolcenter_iptvproxy",
+    "md5": "48dcd8bb5de0b6285466ee0090712d41",
+    "module": "iptvproxy",
     "tags": "IPTV",
-    "title": "IGMP Proxy",
-    "version": "1.0.0"
+    "title": "IPTV Proxy",
+    "version": "2.0.1"
 }

@@ -1,5 +1,23 @@
-KoolCenter IGMP Proxy Changelog
+KoolCenter IPTV Proxy Changelog
 ===========================================
+2.0.1
+    - fix 图标内容缩至约 86% 并增加透明留白，使软件中心显示尺寸与其它插件一致
+2.0.0
+    - refactor 插件更名为 IPTV Proxy，模块名改为 iptvproxy，仓库地址同步改为 koolcenter_iptvproxy
+    - feat IGMP Proxy / UDP Proxy 二选一，由下拉框选择，后端保证两种模式不同时运行
+    - feat 新增统一 perp 守护服务：IGMP 模式 exec igmpproxy，UDP 模式 exec udpxy -T
+    - feat 自动迁移旧版 igmpproxy 插件的设置、模式、防火墙规则和自启入口
+    - fix 恢复完整 UDP 播放地址格式，并在独立的设置行中折行显示，避免撑宽表格
+    - feat 状态栏显示当前代理模式、运行状态、进程守护和实际 UDP 播放地址
+1.1.1
+    - fix 缩短 UDP 代理开关旁的播放地址说明，避免设置表格行被长文案撑开
+1.1.0
+    - feat 新增 UDP 代理（udpxy）：复用固件二进制，按 rc/wan.c 的 -m/-p/-B/-c/-a 参数启动
+    - feat UDP 代理端口（默认 4022）与最大客户端数（默认 10）可配置
+    - feat udpxy 使用独立 perp 服务守护，日志独立写入 /tmp/igmpproxy-run/udpxy.log
+    - feat 状态栏新增 UDP 代理状态，诊断日志收集 udpxy 进程与日志
+    - feat 网页界面新增 UDP 代理设置与播放地址提示
+    - docs 补充固件源码 udpxy 调用方式与和固件自带 UDP 代理的冲突说明
 1.0.0
     - feat 接管固件自带的 /usr/sbin/igmpproxy，由脚本生成配置并拉起
     - feat 上游 / 下游接口下拉选择，留空按 PPPoE 优先自动探测

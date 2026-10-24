@@ -1,13 +1,13 @@
 #!/bin/sh
 #===============================================================================
-# igmpproxy-takeover.sh
+# iptvproxy-base.sh
 #
 # 目标机型: 华硕 TX-AX6000 / 天选游戏路由 (硬件 TUF-AX6000, MT798X 平台, 非 HND)
-# 作用    : 在路由器上用「脚本自己生成的 igmpproxy.conf」接管 IGMP 代理服务。
+# 作用    : 在路由器上用「脚本自己生成的 iptvproxy.conf」接管 IGMP 代理服务。
 #
 # 需求对应关系:
 #   1) 用户启用了路由器自带的 igmpproxy 功能 -> 不抢，只提示去设置页面把对应选项关掉;
-#   2) 未启用                               -> 脚本在工作目录生成 igmpproxy.conf,
+#   2) 未启用                               -> 脚本在工作目录生成 iptvproxy.conf,
 #                                              并拉起使用该配置的 igmpproxy 服务;
 #   3) 上游(upstream)接口可由用户通过 --upstream 指定, 不指定时自动探测。
 #
@@ -34,14 +34,14 @@
 #   phyint <下游> downstream ratelimit 0 threshold 1
 #   注意: igmpproxy 只允许一个 upstream 接口 (igmpproxy.c:193)。
 #
-# 用法: sh igmpproxy-takeover.sh [命令] [选项]
+# 用法: sh iptvproxy-base.sh [命令] [选项]
 #-------------------------------------------------------------------------------
 set -u
 
 IGMPPROXY_BIN=/usr/sbin/igmpproxy
 ROUTER_CONF=/tmp/igmpproxy.conf          # 路由器自己用的配置文件
 IPT=iptables
-TAG=igmpproxy-takeover                   # 防火墙规则注释标记, 便于识别/回收
+TAG=iptvproxy                   # 防火墙规则注释标记, 便于识别/回收
 
 PROG=$(basename "$0")
 SELFDIR=$(cd "$(dirname "$0")" 2>/dev/null && pwd)
@@ -50,9 +50,9 @@ SELFDIR=$(cd "$(dirname "$0")" 2>/dev/null && pwd)
 #------------------------------- 默认参数 --------------------------------------
 CMD=check
 WORKDIR=$SELFDIR                         # 脚本工作目录(默认=脚本所在目录)
-CONF=                                    # 默认 $WORKDIR/igmpproxy.conf
-STATE_DIR=/tmp/igmpproxy-takeover        # 运行状态(pid/备份), tmpfs, 重启即清
-LOG=                                     # 默认 $STATE_DIR/igmpproxy.log
+CONF=                                    # 默认 $WORKDIR/iptvproxy.conf
+STATE_DIR=/tmp/iptvproxy        # 运行状态(pid/备份), tmpfs, 重启即清
+LOG=                                     # 默认 $STATE_DIR/iptvproxy.log
 UPSTREAM=                                # 空 = 自动探测
 DOWNSTREAM=                              # 空 = nvram lan_ifname / br0
 ALTNET=0.0.0.0/0
@@ -80,11 +80,11 @@ die()  { err "$*"; exit 1; }
 
 usage() {
 	cat <<EOF
-$PROG - 用脚本自己的 igmpproxy.conf 接管 IGMP 代理 (TX-AX6000 / TUF-AX6000, MT798X)
+$PROG - 用脚本自己的 iptvproxy.conf 接管 IGMP 代理 (TX-AX6000 / TUF-AX6000, MT798X)
 
 命令:
   check            只检查/诊断, 不做任何改动 (默认命令)
-  conf             只在工作目录生成 igmpproxy.conf, 不启动服务
+  conf             只在工作目录生成 iptvproxy.conf, 不启动服务
   up               生成配置并拉起 igmpproxy (含防火墙放行/rp_filter)
   down             停止脚本拉起的 igmpproxy, 撤销脚本加的规则与 rp_filter
   restart          = down + up
@@ -101,9 +101,9 @@ $PROG - 用脚本自己的 igmpproxy.conf 接管 IGMP 代理 (TX-AX6000 / TUF-AX
   -d, --downstream IF  下游接口(局域网侧), 默认 nvram lan_ifname 或 br0
   -a, --altnet NET     上游允许的组播源网段, 默认 0.0.0.0/0 (可空格分隔多个)
   -w, --workdir DIR    脚本工作目录, 默认脚本所在目录
-  -c, --conf FILE      配置文件路径, 默认 <工作目录>/igmpproxy.conf
+  -c, --conf FILE      配置文件路径, 默认 <工作目录>/iptvproxy.conf
       --state-dir DIR  运行状态目录, 默认 $STATE_DIR
-      --log FILE       日志文件(debug 模式), 默认 <状态目录>/igmpproxy.log
+      --log FILE       日志文件(debug 模式), 默认 <状态目录>/iptvproxy.log
       --iptables FILE  iptables 路径(默认自动探测: PATH 与 /usr/sbin /sbin /usr/bin /bin)
       --no-quickleave  配置里不写 quickleave
       --no-firewall    不添加组播放行规则
@@ -207,7 +207,7 @@ on_router() {
 
 # 真·igmpproxy 进程判定: /proc/<pid>/cmdline 的第一个参数(可执行文件) basename 必须是 igmpproxy。
 # 为什么不能只靠 pidof: 部分固件(实测某 koolcenter 机器)的 pidof 是按 cmdline 子串匹配的,
-# 会把本脚本自己 "sh igmpproxy-takeover.sh check"、甚至同一条 ps|grep|awk 管道里的
+# 会把本脚本自己 "sh iptvproxy-base.sh check"、甚至同一条 ps|grep|awk 管道里的
 # grep/awk 都当成 igmpproxy 列出来 —— 那样 --force 就可能误杀无关进程。
 is_igmp_exec() {
 	_c=$(pid_cmdline "$1")
@@ -311,9 +311,9 @@ tail_logs() {
 }
 
 path_setup() {
-	[ -n "$CONF" ] || CONF="$WORKDIR/igmpproxy.conf"
-	[ -n "$LOG" ] || LOG="$STATE_DIR/igmpproxy.log"
-	PIDFILE="$STATE_DIR/igmpproxy.pid"
+	[ -n "$CONF" ] || CONF="$WORKDIR/iptvproxy.conf"
+	[ -n "$LOG" ] || LOG="$STATE_DIR/iptvproxy.log"
+	PIDFILE="$STATE_DIR/iptvproxy.pid"
 	RULES_BAK="$STATE_DIR/rules.added"
 	RP_BAK="$STATE_DIR/rp_filter.saved"
 	# iptables: 只在没给绝对路径时才自动探测(名字 + 常见位置)
@@ -408,7 +408,7 @@ EOF
 		return 2
 	fi
 	info "路由器自身组播路由未启用 (mr_enable_x=0), 可以接管"
-	[ "${_ud:-0}" != "0" ] && warn "udpxy_enable_x=$_ud 非 0: udpxy 会占用上游接口, 可能与脚本的 igmpproxy 争用, 建议关闭"
+	[ "${_ud:-0}" != "0" ] && warn "udpxy_enable_x=$_ud 非 0: 固件自带的 udpxy 会占用上游接口与端口; 若要使用插件的 UDP 代理, 请先在固件 IPTV 页面关闭它"
 	if [ -n "${_stb:-}" ] && [ "$_stb" -gt 6 ] 2>/dev/null; then
 		info "switch_stb_x=$_stb (>6): IPTV 配置生效, rc 自身不会拉起 igmpproxy (wan.c start_igmpproxy 里直接 return)"
 	fi
@@ -549,7 +549,7 @@ conf_write() {
 	_tmp="$CONF.tmp.$$"
 	mkdir -p "$WORKDIR" 2>/dev/null
 	{
-		printf '# igmpproxy.conf - 由 %s 生成, %s\n' "$PROG" "$(date '+%Y-%m-%d %H:%M:%S')"
+		printf '# iptvproxy.conf - 由 %s 生成, %s\n' "$PROG" "$(date '+%Y-%m-%d %H:%M:%S')"
 		printf '# 上游: %s   下游: %s   格式与 rc/wan.c start_igmpproxy() 一致\n' "$UPSTREAM" "$DOWNSTREAM"
 		if [ "$QUICKLEAVE" = 1 ]; then printf 'quickleave\n'; fi
 		printf 'phyint %s upstream ratelimit 0 threshold 1 altnet %s\n' "$UPSTREAM" "$ALTNET"
