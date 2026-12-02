@@ -137,7 +137,7 @@ is_root() {
 	[ "$(awk '/^Uid:/{print $2}' /proc/self/status 2>/dev/null)" = "0" ]
 }
 
-have() { command -v "$1" >/dev/null 2>&1; }
+have() { which "$1" >/dev/null 2>&1; }
 
 # 找一个命令的绝对路径: 先按名在 PATH 里找, 再逐个试给出的绝对路径候选。
 # 为什么需要它: 部分固件(或非 root 会话)的 PATH 里没有 /usr/sbin, 有些精简 shell 的
@@ -150,7 +150,7 @@ find_cmd() {
 				if [ -x "$_fc" ]; then printf '%s\n' "$_fc"; return 0; fi
 				;;
 			*)
-				_fp=$(command -v "$_fc" 2>/dev/null)
+				_fp=$(which "$_fc" 2>/dev/null)
 				if [ -n "$_fp" ] && [ -x "$_fp" ]; then printf '%s\n' "$_fp"; return 0; fi
 				;;
 		esac
@@ -166,7 +166,7 @@ ipt_ok() {
 	esac
 }
 
-NVRAM=$(command -v nvram 2>/dev/null || true)
+NVRAM=$(which nvram 2>/dev/null || true)
 [ -n "$NVRAM" ] || { [ -x /bin/nvram ] && NVRAM=/bin/nvram; }
 nvget() {
 	[ -n "$NVRAM" ] || return 0
