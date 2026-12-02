@@ -7,6 +7,6 @@
     "module": "iptvproxy",
     "tags": "IPTV",
     "title": "IPTV Proxy",
-    "version": "2.0.2",
-    "changelog": "适配 HND、MTK、QCA：先检查固件能力，再迁移旧设置；修正单模式固件选择和 BusyBox 进程守护。"
+    "version": "2.0.3",
+    "changelog": "新增 IPQ32、IPQ64 支持，使用固件自带的 xt_comment 模块安装组播放行规则。"
 }

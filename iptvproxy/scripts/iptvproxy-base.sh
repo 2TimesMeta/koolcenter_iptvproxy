@@ -686,6 +686,14 @@ fw_apply() {
 		return 0
 	fi
 	if ! is_root && [ "$DRYRUN" != 1 ]; then warn "非 root, 防火墙规则可能添加失败"; fi
+	# 部分 IPQ 固件提供 xt_comment.ko，但添加规则时不会自动加载。
+	if [ "$DRYRUN" != 1 ] && [ ! -d /sys/module/xt_comment ]; then
+		_comment_ko="/lib/modules/$(uname -r)/kernel/net/netfilter/xt_comment.ko"
+		if [ -f "$_comment_ko" ]; then
+			modprobe xt_comment 2>/dev/null || insmod "$_comment_ko" 2>/dev/null ||
+				[ -d /sys/module/xt_comment ] || warn "无法加载固件的 xt_comment，带注释的组播放行规则可能失败"
+		fi
+	fi
 	mkdir -p "$STATE_DIR" 2>/dev/null
 	_fwrc=0
 	fw_add INPUT   -p 2   -d 224.0.0.0/4 -j ACCEPT -m comment --comment "$TAG:in-igmp"     || _fwrc=1

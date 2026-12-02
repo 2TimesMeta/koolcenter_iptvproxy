@@ -12,7 +12,7 @@ MODULE=iptvproxy
 OLD_MODULE=igmpproxy
 DIR=$(cd "$(dirname "$0")" && pwd)
 PLUVER=$(cat ${DIR}/version 2>/dev/null)
-[ -z "${PLUVER}" ] && PLUVER=2.0.2
+[ -z "${PLUVER}" ] && PLUVER=2.0.3
 
 echo_date "========================================================================"
 echo_date "                        IPTV Proxy 插件安装"

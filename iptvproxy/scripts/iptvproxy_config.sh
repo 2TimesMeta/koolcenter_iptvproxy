@@ -44,7 +44,7 @@ FLOW_FILE=${STATE_DIR}/ifaces
 LOG_FILE=/tmp/upload/${MODULE}_log.txt
 LOCK_FILE=/var/lock/${MODULE}.lock
 TERM_STR="IG01P05X"
-PLUGIN_VER="2.0.2"
+PLUGIN_VER="2.0.3"
 
 #-------------------------------------------------------------------------------
 # 通用工具
