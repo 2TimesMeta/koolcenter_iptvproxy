@@ -1,11 +1,18 @@
 KoolCenter IPTV Proxy Changelog
 ===========================================
-2.0.3
+2.1.0
     - feat 新增 IPQ32、IPQ64 支持，使用固件自带的 xt_comment 模块安装组播放行规则
     - feat 按需加载 xt_comment：部分 IPQ 固件提供该模块但不会自动 load
     - feat 安装脚本先做固件能力检查，再迁移旧设置
     - feat 配置锁改用独立 fd，并以 mkdir 作为无 flock 时的退路
     - feat perp 守护改为 exec 前台 supervise 入口
+    - 规范：补 MIT License（根目录与插件目录各一份），koolcenter 软件中心的
+           插件全部以 MIT License 分发，下游打包只取插件目录
+    - 规范：仓库根 version 改为单行（只写版本号）
+    - 规范：删除 iptvproxy/init.d/ 与废弃的 icon-igmpproxy.png（包内已无死文件）
+    - ui：三个按钮语义固化（1 开启 / 2 重启 / 0 关闭），与另外两个插件保持一致
+
+2.0.3
     - 规范：删除 iptvproxy/init.d/ 与废弃的 icon-igmpproxy.png（包内已无死文件）
     - ui：三个按钮语义固化（1 开启 / 2 重启 / 0 关闭），与另外两个插件保持一致
 

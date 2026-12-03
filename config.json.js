@@ -9,6 +9,6 @@
     "module": "iptvproxy",
     "tags": "IPTV 网络",
     "title": "IPTV Proxy",
-    "version": "2.0.3",
+    "version": "2.1.0",
     "changelog": "新增 IPQ32、IPQ64 支持，使用固件自带的 xt_comment 模块安装组播放行规则。"
 }
