@@ -11,8 +11,13 @@ source /koolshare/scripts/base.sh
 MODULE=iptvproxy
 OLD_MODULE=igmpproxy
 DIR=$(cd "$(dirname "$0")" && pwd)
-PLUVER=$(cat ${DIR}/version 2>/dev/null)
-[ -z "${PLUVER}" ] && PLUVER=2.0.1
+# 版本号只认打包进插件的 version 文件（由 build.py 从 config.json.js 生成），
+# 缺失说明安装包不完整，直接终止，避免软件中心记录一个错误的版本号。
+PLUVER=$(cat "${DIR}/version" 2>/dev/null)
+if [ -z "${PLUVER}" ]; then
+echo_date "❌ 安装包缺少 version 文件，安装终止！"
+exit 1
+fi
 
 echo_date "========================================================================"
 echo_date "                        IPTV Proxy 插件安装"
@@ -112,7 +117,6 @@ cp -f ${DIR}/scripts/iptvproxy-base.sh   /koolshare/scripts/iptvproxy-base.sh
 cp -f ${DIR}/scripts/iptvproxy_config.sh /koolshare/scripts/iptvproxy_config.sh
 cp -f ${DIR}/webs/Module_iptvproxy.asp   /koolshare/webs/Module_iptvproxy.asp
 [ -f ${DIR}/res/icon-iptvproxy.png ] && cp -f ${DIR}/res/icon-iptvproxy.png /koolshare/res/icon-iptvproxy.png
-[ -f ${DIR}/res/icon-igmpproxy.png ] && cp -f ${DIR}/res/icon-igmpproxy.png /koolshare/res/icon-igmpproxy.png
 [ -f ${DIR}/uninstall.sh ] && cp -f ${DIR}/uninstall.sh /koolshare/scripts/uninstall_iptvproxy.sh
 
 chmod +x /koolshare/scripts/iptvproxy-base.sh

@@ -44,7 +44,10 @@ FLOW_FILE=${STATE_DIR}/ifaces
 LOG_FILE=/tmp/upload/${MODULE}_log.txt
 LOCK_FILE=/var/lock/${MODULE}.lock
 TERM_STR="IG01P05X"
-PLUGIN_VER="2.0.1"
+# 插件版本号以 dbus 为准：install.sh 从打包进插件的 version 文件读取后写入
+# iptvproxy_version，避免脚本里再硬编码一份、升级时忘记同步。
+PLUGIN_VER=$(dbus get ${MODULE}_version 2>/dev/null)
+[ -n "${PLUGIN_VER}" ] || PLUGIN_VER="unknown"
 
 #-------------------------------------------------------------------------------
 # 通用工具

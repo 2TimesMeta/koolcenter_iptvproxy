@@ -20,12 +20,15 @@
 ├── Changelog.txt
 ├── LICENSE
 ├── README.md
+├── docs/
+│   ├── SPEC.md                 # 软件中心插件规范（打包 / 目录 / 钩子）
+│   └── DEVELOPMENT.md          # 实现说明
+├── version                     # 仓库根版本文件（版本号 + md5，两行）
 └── iptvproxy/                  # 插件本体，打包 / 安装时整体拷贝到 /koolshare
     ├── install.sh              # 安装脚本，含旧版 igmpproxy 插件迁移
     ├── uninstall.sh
     ├── version                 # 插件版本号
     ├── .valid                  # 平台校验标记
-    ├── init.d/                 # S99 / N99 开机、拨号、nat-start 钩子
     ├── scripts/
     │   ├── iptvproxy_config.sh # 网页后端 / 启停 / 模式选择 / 诊断
     │   └── iptvproxy-base.sh   # IGMP 配置生成、防火墙、rp_filter
@@ -136,7 +139,7 @@ rp_filter 只临时调整上游接口，原值保存在 `/tmp/iptvproxy-run/rp_f
 | `/koolshare/scripts/iptvproxy_config.sh` | 插件主控 / 网页后端 |
 | `/koolshare/scripts/iptvproxy-base.sh` | IGMP 配置、防火墙、rp_filter 引擎 |
 | `/koolshare/webs/Module_iptvproxy.asp` | 网页界面 |
-| `/koolshare/init.d/{S99,N99}iptvproxy.sh` | 开机、拨号、nat-start 钩子 |
+| `/koolshare/init.d/{S99,N99}iptvproxy.sh` | 开机 / 拨号 / nat-start 钩子（由 install.sh 建软链，包内不含 init.d/ 目录） |
 | `/koolshare/perp/iptvproxy/rc.main` | IGMP/UDP 共用的 perp 守护入口 |
 | `/koolshare/configs/iptvproxy/iptvproxy.conf` | 接口解析生成的 IGMP 配置 |
 | `/tmp/iptvproxy-run/` | 运行态：日志、`ifaces`、`udpxy.log`、rp_filter 备份 |
