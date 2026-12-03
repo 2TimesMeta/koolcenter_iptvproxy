@@ -23,7 +23,39 @@ echo_date "=====================================================================
 echo_date "                        IPTV Proxy 插件安装"
 echo_date "========================================================================"
 
-#-------------------------- 1. 记录并迁移旧版设置 ------------------------------
+#-------------------------- 1. 固件能力检查 -----------------------------------
+_HAS_IGMP=0
+_HAS_UDP=0
+[ -x /usr/sbin/igmpproxy ] && _HAS_IGMP=1
+[ -x /usr/sbin/udpxy ] && _HAS_UDP=1
+if [ "${_HAS_IGMP}" = "0" ] && [ "${_HAS_UDP}" = "0" ]; then
+echo_date "❌ 本机固件里既没有 /usr/sbin/igmpproxy 也没有 /usr/sbin/udpxy，无法安装！"
+exit 1
+fi
+[ "${_HAS_IGMP}" = "1" ] && echo_date "✅ 固件自带 /usr/sbin/igmpproxy，可用 IGMP 模式"
+[ "${_HAS_UDP}" = "1" ] && echo_date "✅ 固件自带 /usr/sbin/udpxy，可用 UDP 模式"
+if [ ! -x /usr/sbin/iptables ] && [ ! -x /usr/sbin/iptables-multi ] && [ ! -x /usr/sbin/iptables-legacy ]; then
+echo_date "❌ 找不到 iptables，无法安装！"
+exit 1
+fi
+
+#-------------------------- 2. 复制文件 ---------------------------------------
+echo_date "📦 复制插件文件到 /koolshare ..."
+mkdir -p /koolshare/scripts /koolshare/webs /koolshare/res /koolshare/init.d /koolshare/perp || exit 1
+mkdir -p /koolshare/configs/${MODULE} || exit 1
+
+cp -f ${DIR}/scripts/iptvproxy-base.sh   /koolshare/scripts/iptvproxy-base.sh || exit 1
+cp -f ${DIR}/scripts/iptvproxy_config.sh /koolshare/scripts/iptvproxy_config.sh || exit 1
+cp -f ${DIR}/webs/Module_iptvproxy.asp   /koolshare/webs/Module_iptvproxy.asp || exit 1
+if [ -f ${DIR}/res/icon-iptvproxy.png ]; then cp -f ${DIR}/res/icon-iptvproxy.png /koolshare/res/icon-iptvproxy.png || exit 1; fi
+if [ -f ${DIR}/uninstall.sh ]; then cp -f ${DIR}/uninstall.sh /koolshare/scripts/uninstall_iptvproxy.sh || exit 1; fi
+
+chmod +x /koolshare/scripts/iptvproxy-base.sh || exit 1
+chmod +x /koolshare/scripts/iptvproxy_config.sh || exit 1
+if [ -f /koolshare/scripts/uninstall_iptvproxy.sh ]; then chmod +x /koolshare/scripts/uninstall_iptvproxy.sh || exit 1; fi
+
+
+#-------------------------- 3. 记录并迁移旧版设置 ------------------------------
 _OLD_ENABLE=$(dbus get ${OLD_MODULE}_enable 2>/dev/null)
 _OLD_WATCHDOG=$(dbus get ${OLD_MODULE}_watchdog 2>/dev/null)
 _OLD_QUICKLEAVE=$(dbus get ${OLD_MODULE}_quickleave 2>/dev/null)
@@ -52,6 +84,7 @@ rm -f /koolshare/scripts/${OLD_MODULE}_config.sh /koolshare/scripts/${OLD_MODULE
 rm -f /koolshare/scripts/uninstall_${OLD_MODULE}.sh
 rm -f /koolshare/webs/Module_${OLD_MODULE}.asp
 rm -f /koolshare/res/icon-${OLD_MODULE}.png
+if [ -f ${DIR}/res/icon-igmpproxy.png ]; then cp -f ${DIR}/res/icon-igmpproxy.png /koolshare/res/icon-igmpproxy.png || exit 1; fi
 rm -rf /koolshare/configs/${OLD_MODULE}
 rm -rf /tmp/${OLD_MODULE} /tmp/${OLD_MODULE}-run
 
@@ -64,8 +97,10 @@ return 0
 }
 if [ "${_OLD_UDP_ENABLE}" = "1" ]; then
 _OLD_MODE="udp"
-else
+elif [ -n "${_OLD_ENABLE}" ] || [ -n "${_OLD_UDP_ENABLE}" ]; then
 _OLD_MODE="igmp"
+else
+_OLD_MODE=""
 fi
 _set_new_once mode "${_OLD_MODE}"
 _set_new_once enable "${_OLD_ENABLE}"
@@ -92,37 +127,6 @@ for K in install version name title description; do
 dbus remove softcenter_module_${OLD_MODULE}_${K} >/dev/null 2>&1
 done
 
-#-------------------------- 2. 固件能力检查 -----------------------------------
-_HAS_IGMP=0
-_HAS_UDP=0
-[ -x /usr/sbin/igmpproxy ] && _HAS_IGMP=1
-[ -x /usr/sbin/udpxy ] && _HAS_UDP=1
-if [ "${_HAS_IGMP}" = "0" ] && [ "${_HAS_UDP}" = "0" ]; then
-echo_date "❌ 本机固件里既没有 /usr/sbin/igmpproxy 也没有 /usr/sbin/udpxy，无法安装！"
-exit 1
-fi
-[ "${_HAS_IGMP}" = "1" ] && echo_date "✅ 固件自带 /usr/sbin/igmpproxy，可用 IGMP 模式"
-[ "${_HAS_UDP}" = "1" ] && echo_date "✅ 固件自带 /usr/sbin/udpxy，可用 UDP 模式"
-if [ ! -x /usr/sbin/iptables ] && [ ! -x /usr/sbin/iptables-multi ] && [ ! -x /usr/sbin/iptables-legacy ]; then
-echo_date "❌ 找不到 iptables，无法安装！"
-exit 1
-fi
-
-#-------------------------- 3. 复制文件 ---------------------------------------
-echo_date "📦 复制插件文件到 /koolshare ..."
-mkdir -p /koolshare/scripts /koolshare/webs /koolshare/res /koolshare/init.d /koolshare/perp
-mkdir -p /koolshare/configs/${MODULE}
-
-cp -f ${DIR}/scripts/iptvproxy-base.sh   /koolshare/scripts/iptvproxy-base.sh
-cp -f ${DIR}/scripts/iptvproxy_config.sh /koolshare/scripts/iptvproxy_config.sh
-cp -f ${DIR}/webs/Module_iptvproxy.asp   /koolshare/webs/Module_iptvproxy.asp
-[ -f ${DIR}/res/icon-iptvproxy.png ] && cp -f ${DIR}/res/icon-iptvproxy.png /koolshare/res/icon-iptvproxy.png
-[ -f ${DIR}/uninstall.sh ] && cp -f ${DIR}/uninstall.sh /koolshare/scripts/uninstall_iptvproxy.sh
-
-chmod +x /koolshare/scripts/iptvproxy-base.sh
-chmod +x /koolshare/scripts/iptvproxy_config.sh
-[ -f /koolshare/scripts/uninstall_iptvproxy.sh ] && chmod +x /koolshare/scripts/uninstall_iptvproxy.sh
-
 #-------------------------- 4. 开机自启钩子 -----------------------------------
 echo_date "🔗 安装开机自启钩子 S99 / N99 ..."
 rm -f /koolshare/init.d/S99${MODULE}.sh /koolshare/init.d/N99${MODULE}.sh
@@ -132,9 +136,11 @@ chmod +x /koolshare/init.d/S99${MODULE}.sh /koolshare/init.d/N99${MODULE}.sh
 
 #-------------------------- 5. 默认设置 ---------------------------------------
 # 模式按迁移结果/固件能力给一个合理默认；端口与客户端数补默认值。
-if [ -z "$(dbus get iptvproxy_mode 2>/dev/null)" ]; then
-[ "${_HAS_IGMP}" = "1" ] && dbus set iptvproxy_mode="igmp" || dbus set iptvproxy_mode="udp"
-fi
+case "$(dbus get iptvproxy_mode 2>/dev/null):${_HAS_IGMP}:${_HAS_UDP}" in
+    igmp:1:*|udp:*:1) ;;
+    *:1:*) dbus set iptvproxy_mode=igmp ;;
+    *) dbus set iptvproxy_mode=udp ;;
+esac
 [ -z "$(dbus get iptvproxy_udpxy_port 2>/dev/null)" ] && dbus set iptvproxy_udpxy_port="4022"
 [ -z "$(dbus get iptvproxy_udpxy_clients 2>/dev/null)" ] && dbus set iptvproxy_udpxy_clients="10"
 [ -z "$(dbus get iptvproxy_enable 2>/dev/null)" ] && dbus set iptvproxy_enable="0"

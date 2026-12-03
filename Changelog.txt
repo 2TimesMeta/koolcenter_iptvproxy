@@ -1,17 +1,21 @@
 KoolCenter IPTV Proxy Changelog
 ===========================================
 2.0.3
+    - feat 新增 IPQ32、IPQ64 支持，使用固件自带的 xt_comment 模块安装组播放行规则
+    - feat 按需加载 xt_comment：部分 IPQ 固件提供该模块但不会自动 load
+    - feat 安装脚本先做固件能力检查，再迁移旧设置
+    - feat 配置锁改用独立 fd，并以 mkdir 作为无 flock 时的退路
+    - feat perp 守护改为 exec 前台 supervise 入口
     - 规范：删除 iptvproxy/init.d/ 与废弃的 icon-igmpproxy.png（包内已无死文件）
     - ui：三个按钮语义固化（1 开启 / 2 重启 / 0 关闭），与另外两个插件保持一致
 
 2.0.2
     - 规范：config.json.js 补齐 changelog / build_date 字段，tags 改为空格分隔
-    - 规范：新增仓库根 version 文件（第 1 行版本号、第 2 行 md5）
     - 规范：install.sh 不再硬编码版本兜底值，缺 version 文件直接失败
     - 规范：版本号统一取自 dbus iptvproxy_version，移除脚本内硬编码 PLUGIN_VER
     - 规范：卸载脚本补齐旧模块 igmpproxy 的 dbus / 文件 / perp 残留清理
     - 规范：删除从未被安装脚本使用的 iptvproxy/init.d/ 与废弃的 icon-igmpproxy.png
-    - 规范：build.py 改为 Python 3，生成根 version 并回写 md5 / changelog / build_date
+    - 规范：build.py 改为 Python 3
     - docs：新增 docs/ 开发文档
 
 2.0.1

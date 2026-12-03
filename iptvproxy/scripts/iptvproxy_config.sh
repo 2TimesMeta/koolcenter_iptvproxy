@@ -53,18 +53,25 @@ PLUGIN_VER=$(dbus get ${MODULE}_version 2>/dev/null)
 # 通用工具
 #-------------------------------------------------------------------------------
 set_lock(){
-	if [ -x "$(which flock 2>/dev/null)" ]; then
-		exec 999>${LOCK_FILE}
-		flock -n 999 || { http_response "$ACTION"; exit 1; }
-	else
-		[ -f ${LOCK_FILE} ] && { http_response "$ACTION"; exit 1; }
-		: > ${LOCK_FILE}
-	fi
+    if [ -x "$(which flock 2>/dev/null)" ]; then
+        exec 9>"$LOCK_FILE"
+        flock -n 9 && return 0
+    elif mkdir "${LOCK_FILE}.d" 2>/dev/null; then
+        trap 'rmdir "${LOCK_FILE}.d" 2>/dev/null' EXIT
+        return 0
+    fi
+    http_response "$1"
+    exit 1
 }
 
 unset_lock(){
-	[ -x "$(which flock 2>/dev/null)" ] && flock -u 999
-	rm -rf ${LOCK_FILE}
+    if [ -x "$(which flock 2>/dev/null)" ]; then
+        flock -u 9
+        exec 9>&-
+    else
+        rmdir "${LOCK_FILE}.d"
+        trap - EXIT
+    fi
 }
 
 # dbus 里的值可能是空的（首次安装），统一补默认值
@@ -198,50 +205,32 @@ igmp_base(){
 	[ "${iptvproxy_firewall}" = "0" ]   && set -- "$@" --no-firewall
 	[ "${iptvproxy_rpfilter}" = "0" ]   && set -- "$@" --no-rp-filter
 	[ "${iptvproxy_force}" = "1" ]      && set -- "$@" --force
+	if [ "$_cmd" = run ]; then exec sh "$BASE" "$@"; fi
 	sh "$BASE" "$@"
 }
 
-# 生成 perp 用的一行参数（值自带双引号，dbus 里的值已清洗过）
-perp_opts(){
-	OPTS=""
-	# 与 igmp_base 保持一致：没配置上游时优先可用的 PPPoE 接口
-	_up_use=$(upstream_final)
-	[ -n "${_up_use}" ]               && OPTS="${OPTS} --upstream \"${_up_use}\""
-	[ -n "${iptvproxy_downstream}" ] && OPTS="${OPTS} --downstream \"${iptvproxy_downstream}\""
-	[ -n "${iptvproxy_altnet}" ]     && OPTS="${OPTS} --altnet \"${iptvproxy_altnet}\""
-	[ "${iptvproxy_quickleave}" = "0" ] && OPTS="${OPTS} --no-quickleave"
-	[ "${iptvproxy_firewall}" = "0" ]   && OPTS="${OPTS} --no-firewall"
-	[ "${iptvproxy_rpfilter}" = "0" ]   && OPTS="${OPTS} --no-rp-filter"
-	[ "${iptvproxy_force}" = "1" ]      && OPTS="${OPTS} --force"
-	OPTS="${OPTS} --release-mc-router"
-	return 0
+# 让 perp 守护前台进程。接口、端口和配置作为参数传递。
+make_perp(){
+    mkdir -p "$PERP_DIR" || return 1
+    cat > "$PERP_DIR/rc.main" <<'RC_MAIN'
+#!/bin/sh
+[ "$1" = start ] || exit 0
+exec /koolshare/scripts/iptvproxy_config.sh supervise
+RC_MAIN
+    chmod +x "$PERP_DIR/rc.main" && chmod +t "$PERP_DIR"
 }
 
-# perp 的 rc.main —— 不常驻脚本, 直接 exec 当前模式对应的服务进程。
-#   rules : perp 每次重拉时顺手续一遍防火墙放行 / rp_filter(WAN 重连会冲掉规则)
-#   IGMP  : exec iptvproxy-base.sh run，守护的就是 igmpproxy
-#   UDP   : exec udpxy -T，守护的就是 udpxy（兼容 udpxy 的前台运行方式）
-make_perp(){
-	rm -rf ${PERP_DIR}
-	mkdir -p ${PERP_DIR}
-	perp_opts
-	cat > ${PERP_DIR}/rc.main <<-EOF
-	#!/bin/sh
-	. /koolshare/scripts/base.sh
-	if test "\${1}" = 'start' ; then
-	mkdir -p "${STATE_DIR}" 2>/dev/null
-	sh "${BASE}" rules --workdir "${WORKDIR}" --conf "${CONF}" --state-dir "${STATE_DIR}"${OPTS} >> "${STATE_DIR}/${MODULE}.log" 2>&1
-	if [ "${iptvproxy_mode}" = "udp" ]; then
-	exec "${UDPXY_BIN}" -T -m "${_UDP_UP}" -p "${_UDP_PORT}" -B "${UDPXY_BUFSIZE}" -c "${_UDP_CLIENTS}" -a "${_UDP_DOWN}" -l "${UDPXY_LOG}"
-	else
-	exec sh "${BASE}" run --workdir "${WORKDIR}" --conf "${CONF}" --state-dir "${STATE_DIR}"${OPTS}
-	fi
-	fi
-	exit 0
-	EOF
-	chmod +x ${PERP_DIR}/rc.main
-	chmod +t ${PERP_DIR}
-	sync
+supervise(){
+    [ "$iptvproxy_enable" = 1 ] || return 1
+    mkdir -p "$STATE_DIR" || return 1
+    igmp_base rules >>"$STATE_DIR/$MODULE.log" 2>&1
+    if mode_is_udp; then
+        udpxy_check_settings || return 1
+        IFS='|' read -r up down < "$FLOW_FILE" || return 1
+        [ -n "$up" ] && [ -n "$down" ] || return 1
+        exec "$UDPXY_BIN" -T -m "$up" -p "$iptvproxy_udpxy_port" -B "$UDPXY_BUFSIZE" -c "$iptvproxy_udpxy_clients" -a "$down" -l "$UDPXY_LOG"
+    fi
+    igmp_base run
 }
 
 #-------------------------------------------------------------------------------
@@ -813,7 +802,7 @@ start_service(){
 
 	if [ "${iptvproxy_watchdog}" = "1" ]; then
 		echo_date "🟠 配置进程守护：$(mode_label)（perp 直接守护实际服务进程）..."
-		make_perp
+		make_perp || return 1
 		perpctl -b ${PERP_HOME} A ${MODULE} >/dev/null 2>&1
 		perpctl -b ${PERP_HOME} u ${MODULE} >/dev/null 2>&1
 		show_iface_flow
@@ -909,6 +898,7 @@ _RAW_UDP_CLIENTS="${iptvproxy_udpxy_clients}"
 apply_defaults
 
 case "$1" in
+supervise) supervise ;;
 
 #------------------------------- init.d 钩子 ----------------------------------
 start)
@@ -945,7 +935,7 @@ stop)
 	case "$2" in
 
 	web_submit)
-		set_lock
+		set_lock "$1"
 		: > ${LOG_FILE}
 		http_response "$1"
 		sanitize_web_fields
@@ -972,7 +962,7 @@ stop)
 
 	# 关闭路由器自身的组播路由（改 nvram，一键操作）
 	mr_off)
-		set_lock
+		set_lock "$1"
 		: > ${LOG_FILE}
 		http_response "$1"
 		echo_date "🚫 关闭路由器自身的组播路由..." >> ${LOG_FILE}
